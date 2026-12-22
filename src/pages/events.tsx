@@ -85,7 +85,14 @@ function EventForm({ event, onDone }: { event: AdminEvent | null; onDone: () => 
   });
   const save = useMutation({
     mutationFn: async (v: z.output<typeof eventSchema>) => {
-      const body = { ...v, startsAt: fromField(v.startsAt), endsAt: fromField(v.endsAt) };
+      // An unchanged date is sent as it was: cutting its seconds would change the presence codes.
+      const date = (field: string, saved?: string) =>
+        saved && field === toField(saved) ? saved : fromField(field);
+      const body = {
+        ...v,
+        startsAt: date(v.startsAt, event?.startsAt),
+        endsAt: date(v.endsAt, event?.endsAt),
+      };
       if (event)
         await api.community.PATCH('/events/{id}', { params: { path: { id: event.id } }, body });
       else await api.community.POST('/events', { body });
@@ -109,7 +116,7 @@ function EventForm({ event, onDone }: { event: AdminEvent | null; onDone: () => 
         {(p) => <Textarea {...p} rows={4} {...form.register('description')} />}
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Início" error={e.startsAt?.message}>
+        <Field label="Início" hint="Hora de Lisboa." error={e.startsAt?.message}>
           {(p) => <Input {...p} type="datetime-local" {...form.register('startsAt')} />}
         </Field>
         <Field label="Fim" error={e.endsAt?.message}>
@@ -161,6 +168,10 @@ function EventForm({ event, onDone }: { event: AdminEvent | null; onDone: () => 
         {(p) => (
           <Select {...p} {...form.register('groupId')}>
             <option value="">Sem grupo</option>
+            {/* The event's own group, until the list arrives or when it is not in it. */}
+            {event?.groupId && !groups.data?.some((g) => g.id === event.groupId) ? (
+              <option value={event.groupId}>Grupo atual</option>
+            ) : null}
             {groups.data?.map((g) => (
               <option key={g.id} value={g.id}>
                 {g.name}

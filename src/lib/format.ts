@@ -33,21 +33,34 @@ export const formatLong = (iso: string) => {
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
 
-/** Value of a `datetime-local` field for an instant, in this computer's time, and back. */
-export function toField(iso: string): string {
-  const d = new Date(iso);
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+const ZONE = 'Europe/Lisbon';
+const clock = new Intl.DateTimeFormat('sv-SE', {
+  dateStyle: 'short',
+  timeStyle: 'short',
+  timeZone: ZONE,
+});
+
+/** Value of a `datetime-local` field for an instant, in Lisbon time wherever the computer is. */
+export const toField = (iso: string) => clock.format(new Date(iso)).replace(' ', 'T');
+
+/** The instant of a field's value, read as Lisbon time. */
+export function fromField(value: string): string {
+  const wall = Date.parse(`${value}:00Z`);
+  // Lisbon is UTC or UTC+1: the offset at that wall time, checked again near the clock changes.
+  let instant = wall;
+  for (let i = 0; i < 2; i += 1) {
+    instant = wall - (Date.parse(`${toField(new Date(instant).toISOString())}:00Z`) - instant);
+  }
+  return new Date(instant).toISOString();
 }
-export const fromField = (value: string) => new Date(value).toISOString();
 
 export type Period = 'weeks' | 'month' | 'year';
-/** `from` (included) and `to` (excluded) days of a period of the metrics. */
+/** `from` (included) and `to` (excluded) days of a period of the metrics, on the Lisbon calendar. */
 export function periodWindow(period: Period, now = new Date()): { from: string; to: string } {
-  const [y, m, d] = [now.getFullYear(), now.getMonth(), now.getDate()];
-  const day = (x: Date) => toField(x.toISOString()).slice(0, 10);
-  if (period === 'weeks')
-    return { from: day(new Date(y, m, d - 27)), to: day(new Date(y, m, d + 1)) };
-  if (period === 'month') return { from: day(new Date(y, m, 1)), to: day(new Date(y, m + 1, 1)) };
-  return { from: day(new Date(y, 0, 1)), to: day(new Date(y + 1, 0, 1)) };
+  const [y, m, d] = toField(now.toISOString()).slice(0, 10).split('-').map(Number);
+  const day = (year: number, month: number, date: number) =>
+    new Date(Date.UTC(year, month - 1, date)).toISOString().slice(0, 10);
+  if (period === 'weeks') return { from: day(y, m, d - 27), to: day(y, m, d + 1) };
+  if (period === 'month') return { from: day(y, m, 1), to: day(y, m + 1, 1) };
+  return { from: day(y, 1, 1), to: day(y + 1, 1, 1) };
 }

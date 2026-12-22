@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { api, ApiError, signIn } from './api';
+import { api, ApiError, signIn, signOut } from './api';
 import { roleOf, session } from './session';
 
 const jwt = (role: string) => `h.${btoa(JSON.stringify({ sub: 'x', role }))}.s`;
@@ -63,4 +63,42 @@ it('ends the session when the refresh is refused', async () => {
 it('reads the role of a token and survives garbage', () => {
   expect(roleOf(jwt('admin'))).toBe('admin');
   expect(roleOf('garbage')).toBeNull();
+});
+
+it('stays signed out when a refresh ends during the sign-out, and revokes the last token', async () => {
+  session.set({ accessToken: 'old', refreshToken: 'r1' });
+  let answer: (r: Response) => void = () => {};
+  const revoked: string[] = [];
+  fetchMock.mockImplementation(async (input, init) => {
+    const p = path([input, init]);
+    if (p.endsWith('/refresh')) return new Promise<Response>((resolve) => (answer = resolve));
+    if (p.endsWith('/logout')) {
+      revoked.push((JSON.parse(String(init?.body)) as { refreshToken: string }).refreshToken);
+      return new Response(null, { status: 204 });
+    }
+    return reply(401);
+  });
+  const request = api.users.GET('/admin/users/summary').catch(() => null);
+  await vi.waitFor(() => expect(fetchMock.mock.calls.map(path)).toContain('/api/v1/auth/refresh'));
+  const leaving = signOut();
+  answer(reply(200, { tokens: { accessToken: 'new', refreshToken: 'r2' } }));
+  await Promise.all([request, leaving]);
+  expect(session.get()).toBeNull();
+  expect(revoked).toEqual(['r2']);
+});
+
+it('revokes the session on the server also after the access token has expired', async () => {
+  session.set({ accessToken: 'old', refreshToken: 'r1' });
+  const revoked: string[] = [];
+  fetchMock.mockImplementation(async (input, init) => {
+    if (path([input, init]).endsWith('/refresh'))
+      return reply(200, { tokens: { accessToken: 'new', refreshToken: 'r2' } });
+    const auth = (init?.headers as Record<string, string>).Authorization;
+    if (auth !== 'Bearer new') return reply(401);
+    revoked.push(String(init?.body));
+    return new Response(null, { status: 204 });
+  });
+  await signOut();
+  expect(revoked).toEqual(['{"refreshToken":"r2"}']);
+  expect(session.get()).toBeNull();
 });
