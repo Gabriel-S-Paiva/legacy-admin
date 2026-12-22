@@ -37,7 +37,13 @@ function refresh(): Promise<boolean> {
       const res = await fetch(`${BASE}/auth/refresh`, json({ refreshToken: current.refreshToken }));
       if (res.ok) {
         const body = (await res.json()) as { tokens?: Tokens } & Tokens;
-        session.set(body.tokens ?? body);
+        const next = body.tokens ?? body;
+        if (session.get() !== current) {
+          // Signed out meanwhile: the new tokens must not bring the session back.
+          await logout(next);
+          return false;
+        }
+        session.set(next);
         return true;
       }
       if (res.status === 401 || res.status === 403) session.clear({ expired: true });
@@ -121,15 +127,23 @@ export async function signIn(email: string, password: string): Promise<void> {
   session.set(tokens);
 }
 
+/** Ends a session on the server, so its refresh token cannot be used again (best effort). */
+async function logout({ accessToken, refreshToken }: Tokens): Promise<Response | null> {
+  return fetch(`${BASE}/auth/logout`, json({ refreshToken }, accessToken)).catch(() => null);
+}
+
 export async function signOut(): Promise<void> {
-  const current = session.get();
-  session.clear();
-  if (current) {
-    await fetch(
-      `${BASE}/auth/logout`,
-      json({ refreshToken: current.refreshToken }, current.accessToken),
-    ).catch(() => undefined);
+  // A refresh under way has already used the old token: wait for the new one.
+  if (refreshing) await refreshing;
+  let current = session.get();
+  if (!current) return;
+  const res = await logout(current);
+  // The route needs a valid access token: after a pause it has expired.
+  if (res?.status === 401 && (await refresh())) {
+    current = session.get();
+    if (current) await logout(current);
   }
+  session.clear();
 }
 
 /** A GraphQL query of the impacto service. */

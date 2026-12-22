@@ -26,10 +26,13 @@ it('writes the link as one URL record', async () => {
 
 it('formats numbers and periods, and field dates round-trip', () => {
   expect(formatNumber(3214)).toBe('3\u00a0214');
-  const now = new Date(2026, 11, 22);
+  const now = new Date('2026-12-22T12:00:00Z');
   expect(periodWindow('month', now)).toEqual({ from: '2026-12-01', to: '2027-01-01' });
   expect(periodWindow('weeks', now)).toEqual({ from: '2026-11-25', to: '2026-12-23' });
-  expect(toField(fromField('2026-12-22T10:30'))).toBe('2026-12-22T10:30');
+  // Lisbon time, winter and summer, whatever the zone of the computer.
+  expect(fromField('2026-12-22T10:30')).toBe('2026-12-22T10:30:00.000Z');
+  expect(fromField('2026-07-01T10:30')).toBe('2026-07-01T09:30:00.000Z');
+  expect(toField('2026-07-01T09:30:00.000Z')).toBe('2026-07-01T10:30');
 });
 
 it('checks the event form as the API does', () => {
