@@ -2,13 +2,33 @@ import { useMutation } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 
 import { api, messageOf } from '@/lib/api';
-import { Button, Card, Confirm, Field, Input, PageTitle, Problem, Textarea } from '@/ui/kit';
+import {
+  Button,
+  Card,
+  Confirm,
+  Field,
+  Input,
+  PageTitle,
+  Problem,
+  Select,
+  Textarea,
+} from '@/ui/kit';
 
 interface Message {
   title: string;
   body: string;
   link: string | null;
 }
+
+/** Links the app knows (legacy-mobile/src/lib/notifications/links.ts); others open the inbox. */
+const SCREENS = [
+  ['', 'Avisos'],
+  ['/suggestion', 'Início'],
+  ['/sdgs', 'Atividades'],
+  ['/comunidade', 'Comunidade'],
+  ['/events', 'Mapa de eventos'],
+  ['/letters', 'Cartas'],
+];
 
 export function NotificationsPage() {
   const [draft, setDraft] = useState<Message | null>(null);
@@ -41,9 +61,15 @@ export function NotificationsPage() {
           <Field label="Mensagem">
             {(p) => <Textarea {...p} name="body" required maxLength={1000} />}
           </Field>
-          <Field label="Ecrã a abrir" hint="Opcional. Caminho na app, por exemplo /comunidade.">
+          <Field label="Ecrã a abrir">
             {(p) => (
-              <Input {...p} name="link" pattern="/\S*" maxLength={300} placeholder="/comunidade" />
+              <Select {...p} name="link">
+                {SCREENS.map(([link, label]) => (
+                  <option key={link} value={link}>
+                    {label}
+                  </option>
+                ))}
+              </Select>
             )}
           </Field>
           <Button type="submit" className="self-end">
