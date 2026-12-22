@@ -1,0 +1,25 @@
+# Local container behind the backend's Traefik: http://admin.localhost (needs legacy-back-end running).
+#   docker compose -f deploy/compose.yml up -d --build
+# The API answers on every host, so /api/v1 is on this page's own origin.
+name: legacy-admin
+services:
+  admin:
+    build: ..
+    image: legacy/admin:dev
+    environment:
+      PHOTO_ORIGIN: ${PHOTO_ORIGIN:-http://localhost:9000}
+    networks: [app]
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:8080/health > /dev/null || exit 1']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    labels:
+      traefik.enable: 'true'
+      traefik.http.services.admin.loadbalancer.server.port: '8080'
+      traefik.http.routers.admin.entrypoints: web
+      traefik.http.routers.admin.rule: Host(`admin.localhost`) && !PathPrefix(`/api`)
+networks:
+  app:
+    external: true
+    name: legacy_app

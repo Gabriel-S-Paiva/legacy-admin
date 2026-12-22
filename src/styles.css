@@ -1,0 +1,93 @@
+@import 'tailwindcss';
+@import '@fontsource/fraunces/600.css';
+@import '@fontsource/noto-sans/400.css';
+@import '@fontsource/noto-sans/500.css';
+@import '@fontsource/noto-sans/600.css';
+
+/* Semantic tokens of the Legacy design system (legacy-mobile/src/theme/tokens.ts), light and dark. */
+:root {
+  color-scheme: light dark;
+  --canvas: light-dark(#fcfcfa, #0f182b);
+  --surface: light-dark(#ffffff, #1f2a3f);
+  --raised: light-dark(#ffffff, #2a354a);
+  --subtle: light-dark(#eaeff7, #354055);
+  --line: light-dark(#d8deea, #354055);
+  --line-strong: light-dark(#828ca1, #a1abbe);
+  --ink: light-dark(#0f182b, #f4f7fc);
+  --ink-2: light-dark(#4d586e, #bfc8d7);
+  --brand: light-dark(#11753f, #4ac87b);
+  --brand-strong: light-dark(#085b2f, #7bdf9c);
+  --on-brand: light-dark(#ffffff, #0f182b);
+  --brand-subtle: light-dark(#daf1e2, #19432e);
+  --on-brand-subtle: light-dark(#085b2f, #a7f1bc);
+  --info-subtle: light-dark(#cff7f6, #033f3f);
+  --info: light-dark(#067070, #7dd8d7);
+  --gold-subtle: light-dark(#ffecc5, #463304);
+  --gold: light-dark(#7b5c09, #fbc958);
+  --danger: light-dark(#a03c39, #fdaea7);
+  --danger-subtle: light-dark(#ffe8e5, #5e1e1c);
+  --focus: light-dark(#028a8b, #7dd8d7);
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-subtle: var(--subtle);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-on-brand: var(--on-brand);
+  --color-brand-subtle: var(--brand-subtle);
+  --color-on-brand-subtle: var(--on-brand-subtle);
+  --color-info-subtle: var(--info-subtle);
+  --color-info: var(--info);
+  --color-gold-subtle: var(--gold-subtle);
+  --color-gold: var(--gold);
+  --color-danger: var(--danger);
+  --color-danger-subtle: var(--danger-subtle);
+  --font-sans: 'Noto Sans', sans-serif;
+  --font-title: 'Fraunces', serif;
+}
+
+body {
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* Printing an event's code prints only its sheet, on one page. */
+@media print {
+  :root {
+    color-scheme: light;
+  }
+  body * {
+    visibility: hidden;
+  }
+  .print-sheet,
+  .print-sheet * {
+    visibility: visible;
+  }
+  .print-sheet {
+    position: fixed;
+    inset: 0;
+    border: 0;
+  }
+  @page {
+    size: A4;
+    margin: 20mm;
+  }
+}

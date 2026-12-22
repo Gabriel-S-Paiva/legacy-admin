@@ -1,0 +1,5 @@
+dist
+src/lib/schema
+package-lock.json
+playwright-report
+test-results
