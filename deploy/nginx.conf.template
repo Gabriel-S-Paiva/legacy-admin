@@ -1,0 +1,20 @@
+server {
+  listen 8080;
+  server_tokens off;
+  root /usr/share/nginx/html;
+
+  # Only this page's own code and API; photos of reported proofs come from the photo storage.
+  add_header Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self' data: ${PHOTO_ORIGIN}; base-uri 'none'; form-action 'self'; frame-ancestors 'none'" always;
+  add_header X-Content-Type-Options nosniff always;
+  add_header Referrer-Policy no-referrer always;
+  add_header X-Robots-Tag noindex always;
+
+  location / {
+    try_files $uri /index.html;
+  }
+  location = /health {
+    access_log off;
+    default_type text/plain;
+    return 200 "ok";
+  }
+}
